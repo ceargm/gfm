@@ -1,0 +1,1 @@
+Place project screenshots in this folder when ready. Add one or more paths to the project's `images` array in `src/data/portfolioData.js`, for example `/images/projects/rsu-reqs-01.jpg` and `/images/projects/rsu-reqs-02.jpg`. Multiple screenshots appear in a navigable gallery.
