@@ -270,8 +270,8 @@ export default function App() {
                 <a className="button button-primary" href={`mailto:${data.email}`}>
                   <Mail size={14} aria-hidden="true" /> Email me
                 </a>
-                <a className="button button-secondary" href={data.github} target="_blank" rel="noreferrer">
-                  <Code2 size={14} aria-hidden="true" /> GitHub <ArrowUpRight size={12} aria-hidden="true" />
+                <a className="button button-secondary" href="#/projects">
+                  <BriefcaseBusiness size={14} aria-hidden="true" /> Projects
                 </a>
                 {data.resumePdf
                   ? <a className="button button-secondary" href={data.resumePdf} target="_blank" rel="noreferrer">
@@ -280,6 +280,9 @@ export default function App() {
                   : <span className="button button-secondary resume-shortcut-disabled" aria-disabled="true" title="Add your resume PDF to public/resume and set its path in portfolioData.js">
                     <FileText size={14} aria-hidden="true" /> Resume PDF
                   </span>}
+                <a className="button button-secondary" href={data.github} target="_blank" rel="noreferrer">
+                  <Code2 size={14} aria-hidden="true" /> GitHub <ArrowUpRight size={12} aria-hidden="true" />
+                </a>
               </div>
             </div>
             <aside className={`right-now-panel${highlightedSection === 'status' ? ' section-highlighted' : ''}`} aria-labelledby="right-now-title">
