@@ -1,10 +1,12 @@
-import { Bot, MessageCircle, Send, Sparkles, X } from 'lucide-react'
+import { Cat, MessageCircle, Send, Sparkles, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { portfolioData as data } from '../data/portfolioData'
 
+const assistantName = 'Mochi'
+
 const welcomeMessage = {
   role: 'model',
-  text: 'Hi, I’m Grace! Thanks for stopping by my portfolio. Ask me about my projects, skills, or what I’m looking for in an OJT opportunity.',
+  text: 'Hi, I’m Mochi, Grace’s AI portfolio companion, inspired by her beloved grey Persian cat. Ask me about Grace’s projects, skills, or OJT interests.',
 }
 
 const suggestions = [
@@ -85,11 +87,11 @@ export default function PortfolioChat() {
   return (
     <div className="chat-widget">
       {isOpen && (
-        <section className="chat-panel" id="portfolio-chat" aria-label={`Chat with ${data.name}, AI portfolio assistant`}>
+        <section className="chat-panel" id="portfolio-chat" aria-label={`Chat with ${assistantName}, ${data.name}'s AI portfolio assistant`}>
           <header className="chat-header">
-            <div className="chat-avatar"><Bot size={19} aria-hidden="true" /></div>
+            <div className="chat-avatar"><Cat size={19} aria-hidden="true" /></div>
             <div className="chat-title">
-              <strong>{data.name}</strong>
+              <strong>{assistantName}</strong>
               <span><i /> AI-powered portfolio chat</span>
             </div>
             <button className="chat-close" type="button" onClick={() => setIsOpen(false)} aria-label="Close chat">
@@ -102,7 +104,7 @@ export default function PortfolioChat() {
               <div className={`chat-message ${message.role}`} key={`${message.role}-${index}`}>
                 {message.role === 'model' && <span className="message-icon"><Sparkles size={13} aria-hidden="true" /></span>}
                 <div className="message-content">
-                  {message.role === 'model' && <span className="message-author">Grace</span>}
+                  {message.role === 'model' && <span className="message-author">{assistantName}</span>}
                   <p>{message.text}</p>
                 </div>
               </div>
@@ -120,7 +122,7 @@ export default function PortfolioChat() {
               <div className="chat-message model typing" aria-label="Assistant is responding">
                 <span className="message-icon"><Sparkles size={13} aria-hidden="true" /></span>
                 <div className="message-content">
-                  <span className="message-author">Grace</span>
+                  <span className="message-author">{assistantName}</span>
                   <p><i /><i /><i /></p>
                 </div>
               </div>
@@ -136,7 +138,7 @@ export default function PortfolioChat() {
               onChange={(event) => setDraft(event.target.value)}
               placeholder="Message me..."
               maxLength={1200}
-              aria-label="Message Grace’s AI portfolio chat"
+              aria-label={`Message ${assistantName}'s AI portfolio chat`}
               disabled={isLoading}
             />
             <button type="submit" disabled={!draft.trim() || isLoading} aria-label="Send message">
@@ -150,13 +152,13 @@ export default function PortfolioChat() {
       <button
         className={`chat-launcher${isOpen ? ' active' : ''}`}
         type="button"
-        aria-label={isOpen ? 'Close chat with Grace' : 'Open chat with Grace'}
+        aria-label={isOpen ? `Close chat with ${assistantName}` : `Open chat with ${assistantName}`}
         aria-expanded={isOpen}
         aria-controls={isOpen ? 'portfolio-chat' : undefined}
         onClick={() => setIsOpen((open) => !open)}
       >
         {isOpen ? <X size={21} /> : <MessageCircle size={21} />}
-        {!isOpen && <span>Chat with Grace</span>}
+        {!isOpen && <span>Chat with {assistantName}</span>}
       </button>
     </div>
   )

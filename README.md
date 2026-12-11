@@ -44,6 +44,7 @@ npm run preview
 
 ## Personalize
 - Edit profile details, skills, projects, education, and links in `src/data/portfolioData.js`.
+- The project and certification archive pages are available from the home-page “View all” links; their counts update from the corresponding data lists.
 - Add one or more project screenshots under `public/images/projects/` and certificate scans under `public/images/certifications/`. Put screenshot paths in each project's `images` array in `portfolioData.js` (for example, `['/images/projects/rsu-reqs-01.jpg', '/images/projects/rsu-reqs-02.jpg']`); the project detail view shows a gallery when there is more than one.
 - Add real project URLs to each project's `links.liveDemo`, `links.sourceCode`, or `links.setupGuide`; empty links are intentionally not shown.
 - Projects marked as sample concepts are placeholders; replace them with real project information before publishing.
@@ -55,6 +56,7 @@ npm run preview
 1. Push this folder to a GitHub repository.
 2. In Vercel, choose **Add New → Project** and import the repository.
 3. Keep the detected Vite settings: Build Command `npm run build`, Output Directory `dist`.
-4. Deploy.
+4. Deploy, then enable **Web Analytics** in the project’s Vercel dashboard.
 
 Contact-form delivery requires the Resend environment variables above. Certificate and project image previews remain clearly marked placeholders until real images are added.
+Visitor traffic is collected by Vercel Analytics and shown in the Vercel dashboard; the public footer identifies the analytics provider but does not publish totals or live visitor counts.

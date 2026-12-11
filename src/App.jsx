@@ -5,13 +5,20 @@ import {
   ArrowRight,
   BriefcaseBusiness,
   Code2,
+  FileText,
   Image,
   Link,
   Mail,
   MapPin,
+  Volume2,
+  VolumeX,
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Analytics } from '@vercel/analytics/react'
+import { useEffect, useRef, useState } from 'react'
 import ContactForm from './components/ContactForm'
+import CertificationList from './components/CertificationList'
+import CertificationsPage from './components/CertificationsPage'
+import CustomCursor, { interactiveControlSelector } from './components/CustomCursor'
 import PortfolioDialog from './components/PortfolioDialog'
 import PortfolioChat from './components/PortfolioChat'
 import ProjectsPage from './components/ProjectsPage'
@@ -38,9 +45,15 @@ function getExternalUrl(value) {
   }
 }
 
-function Panel({ id, icon: Icon, title, className = '', action, children }) {
+function getPageFromHash() {
+  if (window.location.hash === '#/projects') return 'projects'
+  if (window.location.hash === '#/certifications') return 'certifications'
+  return 'home'
+}
+
+function Panel({ id, icon: Icon, title, className = '', action, isHighlighted = false, children }) {
   return (
-    <section className={`panel ${className}`} id={id}>
+    <section className={`panel ${className}${isHighlighted ? ' section-highlighted' : ''}`} id={id}>
       <div className="panel-heading">
         <span className="panel-icon"><Icon size={15} aria-hidden="true" /></span>
         <h2>{title}</h2>
@@ -52,20 +65,115 @@ function Panel({ id, icon: Icon, title, className = '', action, children }) {
 }
 
 export default function App() {
-  const [isProjectsPage, setIsProjectsPage] = useState(() => window.location.hash === '#/projects')
+  const [page, setPage] = useState(getPageFromHash)
+  const [soundEnabled, setSoundEnabled] = useState(() => {
+    const savedPreference = window.localStorage.getItem('portfolio-hover-sound')
+      || window.localStorage.getItem('portfolio-click-sound')
+    return savedPreference !== 'off'
+  })
+  const [highlightedSection, setHighlightedSection] = useState('')
   const [activeProject, setActiveProject] = useState(null)
   const [activeImageIndex, setActiveImageIndex] = useState(0)
   const [activeCertificate, setActiveCertificate] = useState(null)
   const [contactPrefill, setContactPrefill] = useState(null)
+  const audioContextRef = useRef(null)
+  const audioUnlockedRef = useRef(false)
+  const audioUnlockingRef = useRef(false)
+  const highlightTimeoutRef = useRef(null)
 
   useEffect(() => {
     function syncPageFromHash() {
-      setIsProjectsPage(window.location.hash === '#/projects')
+      setPage(getPageFromHash())
+      const targetId = window.location.hash.slice(1)
+      if (targetId && !targetId.startsWith('/')) flashSection(targetId)
     }
 
     window.addEventListener('hashchange', syncPageFromHash)
-    return () => window.removeEventListener('hashchange', syncPageFromHash)
+    return () => {
+      window.removeEventListener('hashchange', syncPageFromHash)
+      window.clearTimeout(highlightTimeoutRef.current)
+    }
   }, [])
+
+  useEffect(() => {
+    window.localStorage.setItem('portfolio-hover-sound', soundEnabled ? 'on' : 'off')
+  }, [soundEnabled])
+
+  function flashSection(id) {
+    window.clearTimeout(highlightTimeoutRef.current)
+    setHighlightedSection(id)
+    highlightTimeoutRef.current = window.setTimeout(() => setHighlightedSection(''), 1500)
+  }
+
+  function prepareAudio() {
+    if (!window.AudioContext) return
+
+    const AudioContextConstructor = window.AudioContext
+    const context = audioContextRef.current || new AudioContextConstructor()
+    audioContextRef.current = context
+
+    if (context.state === 'suspended') {
+      if (audioUnlockingRef.current) return
+      audioUnlockingRef.current = true
+      context.resume().then(() => {
+        audioUnlockedRef.current = true
+      }).catch((error) => {
+        if (error.name !== 'NotAllowedError') console.error('Could not enable hover sounds.', error)
+      }).finally(() => {
+        audioUnlockingRef.current = false
+      })
+      return
+    }
+
+    audioUnlockedRef.current = true
+  }
+
+  function playHoverSound() {
+    const context = audioContextRef.current
+    if (!soundEnabled || !audioUnlockedRef.current || !context || context.state !== 'running') return
+
+    const now = context.currentTime
+    const notes = [
+      { frequency: 880, delay: 0, duration: 0.038 },
+      { frequency: 1_174.66, delay: 0.034, duration: 0.042 },
+      { frequency: 1_567.98, delay: 0.071, duration: 0.06 },
+    ]
+
+    notes.forEach(({ frequency, delay, duration }) => {
+      const start = now + delay
+      const oscillator = context.createOscillator()
+      const gain = context.createGain()
+      oscillator.type = 'triangle'
+      oscillator.frequency.setValueAtTime(frequency, start)
+      gain.gain.setValueAtTime(0.0001, start)
+      gain.gain.linearRampToValueAtTime(0.045, start + 0.004)
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + duration)
+      oscillator.connect(gain)
+      gain.connect(context.destination)
+      oscillator.start(start)
+      oscillator.stop(start + duration)
+    })
+  }
+
+  function handlePointerDownCapture(event) {
+    if (soundEnabled && event.pointerType === 'mouse') prepareAudio()
+  }
+
+  function handleControlPointerOver(event) {
+    if (!soundEnabled || event.pointerType !== 'mouse') return
+    if (!(event.target instanceof Element)) return
+
+    const control = event.target.closest(interactiveControlSelector)
+    if (!control) return
+    if (event.relatedTarget instanceof Node && control.contains(event.relatedTarget)) return
+    playHoverSound()
+  }
+
+  function handleSoundToggle() {
+    const nextEnabled = !soundEnabled
+    setSoundEnabled(nextEnabled)
+    if (nextEnabled) prepareAudio()
+  }
 
   const studyItems = [
     ...data.education.map((item) => ({
@@ -105,17 +213,34 @@ export default function App() {
   }
 
   return (
-    <div className="portfolio">
+    <div
+      className="portfolio"
+      onPointerDownCapture={handlePointerDownCapture}
+      onPointerOverCapture={handleControlPointerOver}
+    >
       <header className="topbar">
         <a className="wordmark" href="#home" aria-label={`${data.name} home`}>
           <span>grace@portfolio:~</span><i>$</i>
         </a>
-        {isProjectsPage
-          ? <nav className="nav-links" aria-label="Project navigation"><a href="#home">./portfolio</a></nav>
+        {page !== 'home'
+          ? <nav className="nav-links" aria-label="Archive navigation"><a href="#home">./portfolio</a></nav>
           : <nav className="nav-links" aria-label="Main navigation">
-            {navigation.map(([label, href]) => <a key={href} href={href}>{label}</a>)}
+            {navigation.map(([label, href]) => (
+              <a key={href} href={href} onClick={() => flashSection(href.slice(1))}>{label}</a>
+            ))}
           </nav>}
         <div className="topbar-actions">
+          <button
+            className="sound-toggle"
+            type="button"
+            aria-label="Hover sounds"
+            aria-pressed={soundEnabled}
+            title={soundEnabled ? 'Turn hover sounds off' : 'Turn hover sounds on'}
+            onClick={handleSoundToggle}
+          >
+            {soundEnabled ? <Volume2 size={14} aria-hidden="true" /> : <VolumeX size={14} aria-hidden="true" />}
+            <span>sound {soundEnabled ? 'on' : 'off'}</span>
+          </button>
           <a className="topbar-contact" href={data.github} target="_blank" rel="noreferrer">
             portal <ArrowUpRight size={13} aria-hidden="true" />
           </a>
@@ -125,9 +250,11 @@ export default function App() {
         </div>
       </header>
 
-      {isProjectsPage
+      {page === 'projects'
         ? <ProjectsPage projects={data.projects} onOpenProject={openProject} />
-        : <main className="dashboard" id="home">
+        : page === 'certifications'
+          ? <CertificationsPage certifications={data.certifications} onViewCertificate={setActiveCertificate} />
+          : <main className="dashboard" id="home">
         <section className="profile-card" aria-labelledby="profile-name">
           <div className="profile-layout">
             <div className="profile-main">
@@ -146,9 +273,16 @@ export default function App() {
                 <a className="button button-secondary" href={data.github} target="_blank" rel="noreferrer">
                   <Code2 size={14} aria-hidden="true" /> GitHub <ArrowUpRight size={12} aria-hidden="true" />
                 </a>
+                {data.resumePdf
+                  ? <a className="button button-secondary" href={data.resumePdf} target="_blank" rel="noreferrer">
+                    <FileText size={14} aria-hidden="true" /> Resume <ArrowUpRight size={12} aria-hidden="true" />
+                  </a>
+                  : <span className="button button-secondary resume-shortcut-disabled" aria-disabled="true" title="Add your resume PDF to public/resume and set its path in portfolioData.js">
+                    <FileText size={14} aria-hidden="true" /> Resume PDF
+                  </span>}
               </div>
             </div>
-            <aside className="right-now-panel" aria-labelledby="right-now-title">
+            <aside className={`right-now-panel${highlightedSection === 'status' ? ' section-highlighted' : ''}`} aria-labelledby="right-now-title">
               <p className="right-now-label" id="right-now-title">// right now</p>
               <p className="current-status" id="status"><i /> {data.currentStatus}</p>
               <p className="current-work-label">BUILDING</p>
@@ -160,7 +294,7 @@ export default function App() {
         </section>
 
         <div className="panel-grid">
-          <Panel id="about" icon={BriefcaseBusiness} title="About" className="about-panel">
+          <Panel id="about" icon={BriefcaseBusiness} title="About" className="about-panel" isHighlighted={highlightedSection === 'about'}>
             <p className="about-lead">{data.introduction}</p>
             <p className="panel-copy">
               My academic projects have given me experience with interface design, frontend
@@ -170,7 +304,7 @@ export default function App() {
             <div className="goal-note"><span className="goal-dot" /> Growing through practice, collaboration, and continuous learning.</div>
           </Panel>
 
-          <Panel id="git-log" icon={Award} title="Education" className="background-panel">
+          <Panel id="git-log" icon={Award} title="Education" className="background-panel" isHighlighted={highlightedSection === 'git-log'}>
             <div className="timeline">
               {studyItems.map((item) => (
                 <article className="timeline-item" key={`${item.title}-${item.detail}`}>
@@ -185,7 +319,7 @@ export default function App() {
             </div>
           </Panel>
 
-          <Panel id="stack" icon={Code2} title="Tech stack" className="stack-panel">
+          <Panel id="stack" icon={Code2} title="Tech stack" className="stack-panel" isHighlighted={highlightedSection === 'stack'}>
             <div className="stack-groups">
               {Object.entries(data.skills).map(([group, skills]) => (
                 <div className="stack-row" key={group}>
@@ -201,7 +335,13 @@ export default function App() {
             icon={BriefcaseBusiness}
             title="Recent projects"
             className="projects-panel"
-            action={<a className="panel-action" href="#/projects">View all <ArrowRight size={14} aria-hidden="true" /></a>}
+            isHighlighted={highlightedSection === 'projects'}
+            action={(
+              <a className="panel-action" href="#/projects" aria-label={`View all ${data.projects.length} projects`}>
+                View all <span className="panel-action-count">{String(data.projects.length).padStart(2, '0')}</span>
+                <ArrowRight size={14} aria-hidden="true" />
+              </a>
+            )}
           >
             <div className="project-list">
               {data.projects.filter((project) => project.recent).map((project) => (
@@ -230,29 +370,20 @@ export default function App() {
             </div>
           </Panel>
 
-          <Panel id="records" icon={Award} title="Certifications" className="certifications-panel">
-            <div className="certification-list">
-              {data.certifications.map((item) => (
-                <article className="certification-item" key={item.id}>
-                  {item.image
-                    ? <img className="certification-thumbnail" src={item.image} alt="" />
-                    : <span className="certification-mark"><Award size={15} aria-hidden="true" /></span>}
-                  <div>
-                    <h3>{item.name}</h3>
-                    <p>{item.provider}</p>
-                  </div>
-                  <small>{item.year}</small>
-                  <button
-                    className="certification-view"
-                    type="button"
-                    aria-label={`View ${item.name} certificate`}
-                    onClick={() => setActiveCertificate(item)}
-                  >
-                    View <ArrowRight size={14} aria-hidden="true" />
-                  </button>
-                </article>
-              ))}
-            </div>
+          <Panel
+            id="records"
+            icon={Award}
+            title="Certifications"
+            className="certifications-panel"
+            isHighlighted={highlightedSection === 'records'}
+            action={(
+              <a className="panel-action" href="#/certifications" aria-label={`View all ${data.certifications.length} certifications`}>
+                View all <span className="panel-action-count">{String(data.certifications.length).padStart(2, '0')}</span>
+                <ArrowRight size={14} aria-hidden="true" />
+              </a>
+            )}
+          >
+            <CertificationList certifications={data.certifications} onView={setActiveCertificate} />
             {/* <h3 className="activities-title">Leadership & activities</h3>
             {data.activities.map((item) => (
               <p className="activity-item" key={item.role}>
@@ -262,7 +393,7 @@ export default function App() {
           </Panel>
         </div>
 
-        <section className="contact-panel" id="contact">
+        <section className={`contact-panel${highlightedSection === 'contact' ? ' section-highlighted' : ''}`} id="contact">
           <div className="contact-copy">
             <span className="contact-eyebrow">LET’S CONNECT</span>
             <h2>Have an opportunity in mind?</h2>
@@ -276,12 +407,16 @@ export default function App() {
           <ContactForm prefillRequest={contactPrefill} />
         </section>
 
-        <footer className="site-footer">
-          <a className="wordmark" href="#home"><span>{data.initials}</span><i>.</i></a>
-          <p>Designed & built with curiosity.</p>
-          <span>© {new Date().getFullYear()} {data.name}</span>
-        </footer>
         </main>}
+      <footer className="site-footer">
+        <a className="wordmark" href="#home"><span>{data.initials}</span><i>.</i></a>
+        <p>Designed & built with curiosity.</p>
+        <div className="footer-analytics">
+          <span className="footer-analytics-label">VISITS</span>
+          <span>Tracked in the Vercel dashboard</span>
+        </div>
+        <span>© {new Date().getFullYear()} {data.name}</span>
+      </footer>
       <PortfolioDialog
         id="project-details"
         title="Project details"
@@ -405,6 +540,8 @@ export default function App() {
       </PortfolioDialog>
 
       <PortfolioChat />
+      <CustomCursor />
+      <Analytics />
     </div>
   )
 }

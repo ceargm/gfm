@@ -2,17 +2,17 @@ import { ArrowRight } from 'lucide-react'
 
 export default function ProjectsPage({ projects, onOpenProject }) {
   return (
-    <main className="projects-page">
-      <header className="projects-page-header">
+    <main className="archive-page">
+      <header className="archive-page-header">
         <p className="profile-terminal"><span>grace@portfolio:~/work$</span> ls -la</p>
-        <div className="projects-page-title-row">
+        <div className="archive-page-title-row">
           <div>
-            <p className="projects-page-kicker">PROJECT ARCHIVE</p>
+            <p className="archive-page-kicker">PROJECT ARCHIVE</p>
             <h1>Projects<span className="terminal-caret" aria-hidden="true" /></h1>
           </div>
-          <span className="projects-page-count">{String(projects.length).padStart(2, '0')} projects</span>
+          <span className="archive-page-count">{String(projects.length).padStart(2, '0')} projects</span>
         </div>
-        <p className="projects-page-description">
+        <p className="archive-page-description">
           Academic work, current builds, and sample concepts. Sample concepts are labeled so they’re easy to replace.
         </p>
       </header>

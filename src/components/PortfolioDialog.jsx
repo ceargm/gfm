@@ -1,5 +1,6 @@
 import { X } from 'lucide-react'
 import { useEffect, useRef } from 'react'
+import CustomCursor from './CustomCursor'
 
 export default function PortfolioDialog({ id, title, isOpen, onClose, className = '', children }) {
   const dialogRef = useRef(null)
@@ -35,6 +36,7 @@ export default function PortfolioDialog({ id, title, isOpen, onClose, className 
         </header>
         <div className="dialog-body">{children}</div>
       </div>
+      {isOpen && <CustomCursor />}
     </dialog>
   )
 }

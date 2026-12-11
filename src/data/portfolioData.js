@@ -6,7 +6,7 @@ export const portfolioData = {
   email: 'gracefaithmusa1022@gmail.com',
   github: 'https://github.com/ceargm',
   linkedin: 'https://www.linkedin.com/in/ceargm/',
-  resumePdf: '',
+  resumePdf: '/resume/grace-faith-musa-cv.pdf',
   currentStatus: 'Open to OJT opportunities (January 2027) and freelance projects.',
   currentWork: {
     name: 'BH Management System',
@@ -120,7 +120,6 @@ export const portfolioData = {
   ],
   certifications: [
     { id: 'networking-essentials', name: 'Networking Essentials', provider: 'Cisco Networking Academy', year: '2024', image: '' },
-    { id: 'web-accessibility-seminar', name: 'Web Accessibility Seminar', provider: 'PH Web Developers Summit', year: '2025', image: '' },
     { id: 'web-accessibility-seminar', name: 'Web Accessibility Seminar', provider: 'PH Web Developers Summit', year: '2025', image: '' },
   ],
   activities: [
